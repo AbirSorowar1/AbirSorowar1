@@ -1,0 +1,29 @@
+# Abir's GitHub Profile package
+
+This package contains:
+- `README.md` — paste this into the profile repository named exactly `AbirSorowar1`.
+- `.github/workflows/snake.yml` — generates contribution snake SVGs and publishes them to the `output` branch.
+- `snake-game/index.html` — a standalone playable Snake game.
+
+## Setup
+
+1. Open GitHub and create a **Public** repository named exactly `AbirSorowar1` (same as your username).
+2. Add a README during creation, then replace its contents with this package's `README.md`.
+3. Upload `.github/workflows/snake.yml` preserving the folder path.
+4. Upload the `snake-game` folder preserving its folder path.
+5. In repository Settings → Actions → General, make sure workflows have permission to read and write repository contents. Save if you change it.
+6. Go to Actions → Generate contribution snake → Run workflow. The first run creates the `output` branch.
+7. In Settings → Pages, set Build and deployment to Deploy from a branch, choose `main` and `/(root)`, then Save.
+8. After Pages finishes deploying, the game should be at:
+   `https://abirsorowar1.github.io/AbirSorowar1/snake-game/`
+
+## Before publishing
+- Check that your GitHub username is exactly `AbirSorowar1`.
+- Review every claim in the README and remove any skill you do not want to claim.
+- Add verified URLs for the three publication entries and thesis.
+- Replace the project placeholders with real repository links and descriptions.
+- The profile README is public. Do not add your phone number, home address, or private information.
+- Third-party stats, badges, typing SVGs, and icon services may sometimes be unavailable or rate-limited.
+
+## Important
+GitHub profile README files support Markdown and a limited subset of HTML; they do not run arbitrary JavaScript. The Snake game is therefore hosted as a separate static page through GitHub Pages, not embedded as an executable game inside the README.
