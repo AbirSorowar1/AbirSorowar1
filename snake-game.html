@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#090d18">
+<title>Abir's Snake Zone</title>
+<style>
+:root{color-scheme:dark;--line:#25334d;--green:#42e695;--text:#edf4ff;--muted:#9aabc4}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(circle at 50% 0%,#1c2b4a 0,#090d18 55%);color:var(--text);font-family:Inter,system-ui,Segoe UI,sans-serif;display:flex;justify-content:center;align-items:center;padding:24px}
+.wrap{width:min(100%,620px);text-align:center}h1{font-size:clamp(2rem,6vw,3.4rem);margin:0 0 8px;letter-spacing:-.04em}h1 span{color:var(--green)}.sub,.help{color:var(--muted)}.sub{margin:0 0 22px}.panel{background:#101827dd;border:1px solid var(--line);border-radius:22px;padding:18px;box-shadow:0 22px 70px #0008}
+.stats{display:flex;gap:10px;margin-bottom:14px}.stat{flex:1;background:#0a1220;border:1px solid var(--line);border-radius:13px;padding:10px}.stat small{display:block;color:var(--muted);font-size:.72rem;text-transform:uppercase;letter-spacing:.12em}.stat strong{font-size:1.4rem}
+canvas{display:block;width:100%;max-width:480px;aspect-ratio:1;margin:auto;background:#080f1b;border:1px solid #263752;border-radius:14px;image-rendering:pixelated;touch-action:none}
+.controls{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:16px}button{border:0;border-radius:12px;padding:11px 18px;font-weight:750;color:#07120e;background:var(--green);cursor:pointer}button.secondary, .pad button{background:#24344f;color:var(--text);border:1px solid #354765}.pad{display:grid;grid-template-columns:repeat(3,48px);grid-template-rows:repeat(2,42px);gap:6px;justify-content:center;margin-top:14px}.pad button{padding:0;font-size:1.1rem}.empty{visibility:hidden}.help{font-size:.88rem;line-height:1.6;margin:15px 0 0}a{color:#3bb8ff}
+</style>
+</head>
+<body>
+<main class="wrap">
+<h1>ABIR'S <span>SNAKE ZONE</span> 🐍</h1><p class="sub">A tiny retro game inside my digital playground.</p>
+<section class="panel">
+<div class="stats"><div class="stat"><small>Score</small><strong id="score">0</strong></div><div class="stat"><small>Best</small><strong id="best">0</strong></div><div class="stat"><small>Status</small><strong id="status">Ready</strong></div></div>
+<canvas id="game" width="480" height="480" aria-label="Snake game board"></canvas>
+<div class="controls"><button id="start">Start game</button><button id="pause" class="secondary">Pause</button><button id="restart" class="secondary">Restart</button></div>
+<div class="pad"><span class="empty"></span><button data-dir="up">↑</button><span class="empty"></span><button data-dir="left">←</button><button data-dir="down">↓</button><button data-dir="right">→</button></div>
+<p class="help">Keyboard: Arrow keys or WASD · Space: pause · Eat the food and avoid walls and your own tail. On mobile, use the direction pad.</p>
+</section>
+<p class="help">Made for fun by <a href="https://github.com/AbirSorowar1">Abir</a> · <a href="https://github.com/AbirSorowar1/AbirSorowar1">Back to profile</a></p>
+</main>
+<script>
+(()=>{const c=document.getElementById('game'),x=c.getContext('2d'),scoreEl=document.getElementById('score'),bestEl=document.getElementById('best'),statusEl=document.getElementById('status'),N=24,C=20,initial=[{x:8,y:12},{x:7,y:12},{x:6,y:12}];let snake,food,dir,next,score,best=+(localStorage.getItem('abirSnakeBest')||0),timer=null,alive=false,paused=false;bestEl.textContent=best;
+function stop(){if(timer)clearInterval(timer);timer=null}function newFood(){let p;do{p={x:Math.floor(Math.random()*N),y:Math.floor(Math.random()*N)}}while(snake.some(s=>s.x===p.x&&s.y===p.y));return p}
+function reset(){stop();snake=initial.map(p=>({...p}));dir={x:1,y:0};next={...dir};score=0;food=newFood();alive=false;paused=false;scoreEl.textContent=0;statusEl.textContent='Ready';draw()}
+function start(){if(alive&&!paused)return;alive=true;paused=false;statusEl.textContent='Playing';stop();timer=setInterval(tick,105)}
+function pause(){if(!alive)return;paused=!paused;if(paused){stop();statusEl.textContent='Paused'}else start()}
+function end(){stop();alive=false;statusEl.textContent='Game over';if(score>best){best=score;localStorage.setItem('abirSnakeBest',best);bestEl.textContent=best}draw(true)}
+function turn(d){if(d.x!==-dir.x||d.y!==-dir.y)next=d}
+function tick(){dir=next;const h={x:snake[0].x+dir.x,y:snake[0].y+dir.y},eat=h.x===food.x&&h.y===food.y,body=eat?snake:snake.slice(0,-1);if(h.x<0||h.y<0||h.x>=N||h.y>=N||body.some(p=>p.x===h.x&&p.y===h.y)){end();return}snake.unshift(h);if(eat){score+=10;scoreEl.textContent=score;food=newFood()}else snake.pop();draw()}
+function draw(over=false){x.clearRect(0,0,480,480);x.fillStyle='#080f1b';x.fillRect(0,0,480,480);x.strokeStyle='#142238';x.lineWidth=.6;for(let i=0;i<=N;i++){x.beginPath();x.moveTo(i*C,0);x.lineTo(i*C,480);x.stroke();x.beginPath();x.moveTo(0,i*C);x.lineTo(480,i*C);x.stroke()}x.fillStyle='#ff5d83';x.shadowColor='#ff5d83';x.shadowBlur=16;x.beginPath();x.arc(food.x*C+10,food.y*C+10,7,0,Math.PI*2);x.fill();x.shadowBlur=0;snake.forEach((p,i)=>{x.fillStyle=i===0?'#8affc1':'#35c987';x.shadowColor='#42e695';x.shadowBlur=i===0?12:3;x.beginPath();x.roundRect(p.x*C+2,p.y*C+2,C-4,C-4,5);x.fill()});x.shadowBlur=0;if(over){x.fillStyle='#050914bb';x.fillRect(0,0,480,480);x.fillStyle='#fff';x.textAlign='center';x.font='bold 34px system-ui';x.fillText('GAME OVER',240,225);x.font='18px system-ui';x.fillText('Press Restart to try again',240,260)}}
+document.addEventListener('keydown',e=>{const m={ArrowUp:{x:0,y:-1},w:{x:0,y:-1},ArrowDown:{x:0,y:1},s:{x:0,y:1},ArrowLeft:{x:-1,y:0},a:{x:-1,y:0},ArrowRight:{x:1,y:0},d:{x:1,y:0}};if(m[e.key]){e.preventDefault();turn(m[e.key])}if(e.code==='Space'){e.preventDefault();pause()}});document.querySelectorAll('[data-dir]').forEach(b=>b.addEventListener('click',()=>{const d=b.dataset.dir;turn(({up:{x:0,y:-1},down:{x:0,y:1},left:{x:-1,y:0},right:{x:1,y:0}})[d])}));document.getElementById('start').onclick=start;document.getElementById('pause').onclick=pause;document.getElementById('restart').onclick=reset;reset()})();
+</script>
+</body>
+</html>
