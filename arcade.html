@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#070b16"><title>Abir's Neon Arcade</title>
+<style>
+:root{--g:#42e695;--b:#3bb8ff;--p:#c084fc;--k:#ff5d83;--t:#edf4ff;--m:#9aabc4}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:flex;justify-content:center;align-items:center;padding:20px;color:var(--t);font-family:Inter,system-ui,sans-serif;background:#070b16;overflow-x:hidden}
+body:before{content:"";position:fixed;inset:-50%;background:conic-gradient(from 0deg,#42e69522,#3bb8ff22,#c084fc33,#ff5d8322,#42e69522);filter:blur(80px);animation:s 24s linear infinite;z-index:-1}@keyframes s{to{transform:rotate(360deg)}}
+.w{width:min(100%,560px);text-align:center}h1{margin:0 0 4px;font-size:clamp(1.8rem,6vw,3rem);letter-spacing:-.04em;background:linear-gradient(90deg,var(--g),var(--b),var(--p),var(--k),var(--g));background-size:300%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:h 6s linear infinite}@keyframes h{to{background-position:300%}}
+.sub{color:var(--m);margin:0 0 16px}.tabs{display:flex;gap:8px;justify-content:center;margin-bottom:12px}
+.p{background:#101827cc;border:1px solid #25334d;border-radius:22px;padding:16px;box-shadow:0 0 60px #3bb8ff22,0 20px 60px #0009;backdrop-filter:blur(8px)}
+.st{display:flex;gap:8px;margin-bottom:12px}.st div{flex:1;background:#0a1220;border:1px solid #25334d;border-radius:12px;padding:8px}.st small{display:block;color:var(--m);font-size:.68rem;text-transform:uppercase;letter-spacing:.12em}.st b{font-size:1.25rem}
+canvas{display:block;width:100%;max-width:480px;aspect-ratio:1;margin:auto;border-radius:14px;border:1px solid #2a3d5e;touch-action:none;cursor:pointer}
+button{border:1px solid #354765;border-radius:12px;padding:10px 16px;font-weight:700;color:var(--t);background:#24344f;cursor:pointer;transition:.15s}button:hover{transform:translateY(-2px);box-shadow:0 6px 18px #42e69533}button.on,button.go{background:var(--g);color:#07120e;border-color:var(--g)}
+.c{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px}.h{color:var(--m);font-size:.85rem;line-height:1.6;margin:12px 0 0}a{color:var(--b)}
+</style></head><body><main class="w">
+<h1>ABIR'S NEON ARCADE</h1><p class="sub">Two games · particles · sound · levels · pure JavaScript</p>
+<div class="tabs"><button id="ts" class="on">🐍 Snake</button><button id="tb">🧱 Breakout</button><button id="tm">🔊 Sound: on</button></div>
+<section class="p"><div class="st"><div><small>Score</small><b id="sc">0</b></div><div><small id="l2">Level</small><b id="lv">1</b></div><div><small>Best</small><b id="bs">0</b></div><div><small>Status</small><b id="stt">Ready</b></div></div>
+<canvas id="c" width="480" height="480"></canvas>
+<div class="c"><button class="go" id="go">Start</button><button id="pa">Pause</button><button id="rs">Restart</button></div>
+<p class="h" id="help"></p></section>
+<p class="h">Made by <a href="https://github.com/AbirSorowar1">Shakib Ibna Sorowar Abir</a> · <a href="https://github.com/AbirSorowar1/AbirSorowar1">Back to profile</a></p>
+</main>
+<script>
+(()=>{
+const $=i=>document.getElementById(i),cv=$('c'),g=cv.getContext('2d'),W=480;
+let mode='snake',snd=true,AC=null,P=[],best={snake:0,brick:0};
+try{best.snake=+localStorage.getItem('abirSnake2')||0;best.brick=+localStorage.getItem('abirBrick2')||0}catch(e){}
+const save=()=>{try{localStorage.setItem('abirSnake2',best.snake);localStorage.setItem('abirBrick2',best.brick)}catch(e){}};
+function beep(f,d=.08,ty='square'){if(!snd)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),v=AC.createGain();o.type=ty;o.frequency.value=f;v.gain.value=.05;o.connect(v);v.connect(AC.destination);o.start();v.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+d);o.stop(AC.currentTime+d)}catch(e){}}
+function boom(x,y,col,n=16){for(let i=0;i<n;i++){const a=Math.random()*6.28,s=1+Math.random()*3;P.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,l:1,c:col})}}
+function drawP(k){for(let i=P.length-1;i>=0;i--){const p=P[i];p.x+=p.vx*k;p.y+=p.vy*k;p.vy+=.05*k;p.l-=.025*k;if(p.l<=0){P.splice(i,1);continue}g.globalAlpha=p.l;g.fillStyle=p.c;g.fillRect(p.x,p.y,3,3)}g.globalAlpha=1}
+function bg(t){g.fillStyle='#070d1a';g.fillRect(0,0,W,W);g.strokeStyle='#13213a';g.lineWidth=1;for(let i=0;i<=W;i+=20){g.beginPath();g.moveTo(i,0);g.lineTo(i,W);g.stroke();g.beginPath();g.moveTo(0,i);g.lineTo(W,i);g.stroke()}}
+const txt=(s,y,sz,c='#fff')=>{g.fillStyle='#050914cc';g.fillRect(0,0,W,W);g.fillStyle=c;g.textAlign='center';g.font='800 '+sz+'px system-ui';g.fillText(s,240,y)};
+function ui(sc,lv,st){$('sc').textContent=sc;$('lv').textContent=lv;$('stt').textContent=st;$('bs').textContent=best[mode]}
+// ---------- SNAKE ----------
+const N=24,C=20,S={};let acc=0;
+function sReset(){S.b=[{x:8,y:12},{x:7,y:12},{x:6,y:12}];S.d={x:1,y:0};S.n={x:1,y:0};S.sc=0;S.lv=1;S.eat=0;S.st='ready';S.gold=null;S.f=sFood();acc=0;ui(0,1,'Ready')}
+function sFood(){let p;do p={x:Math.random()*N|0,y:Math.random()*N|0};while(S.b.some(s=>s.x==p.x&&s.y==p.y));return p}
+function sStep(){S.d=S.n;const h={x:S.b[0].x+S.d.x,y:S.b[0].y+S.d.y};
+let ef=h.x==S.f.x&&h.y==S.f.y,eg=S.gold&&h.x==S.gold.x&&h.y==S.gold.y;const body=(ef||eg)?S.b:S.b.slice(0,-1);
+if(h.x<0||h.y<0||h.x>=N||h.y>=N||body.some(p=>p.x==h.x&&p.y==h.y)){S.st='over';beep(110,.4,'sawtooth');boom(h.x*C+10,h.y*C+10,'#ff5d83',40);if(S.sc>best.snake){best.snake=S.sc;save()}ui(S.sc,S.lv,'Game over');return}
+S.b.unshift(h);if(ef){S.sc+=10;S.eat++;S.f=sFood();beep(520);boom(h.x*C+10,h.y*C+10,'#ff5d83');if(S.eat%5==0){S.gold={...sFood(),t:60}}}
+else if(eg){S.sc+=50;S.gold=null;beep(880,.2,'triangle');boom(h.x*C+10,h.y*C+10,'#ffd24a',30)}else S.b.pop();
+if(S.gold&&--S.gold.t<=0)S.gold=null;S.lv=1+(S.sc/60|0);ui(S.sc,S.lv,'Playing')}
+function sDraw(t){const f=S.f;g.shadowColor='#ff5d83';g.shadowBlur=18;g.fillStyle='#ff5d83';g.beginPath();g.arc(f.x*C+10,f.y*C+10,6+Math.sin(t/150)*1.5,0,6.28);g.fill();
+if(S.gold){g.shadowColor='#ffd24a';g.fillStyle='#ffd24a';g.beginPath();g.arc(S.gold.x*C+10,S.gold.y*C+10,7+Math.sin(t/80)*2,0,6.28);g.fill()}
+S.b.forEach((p,i)=>{const hue=140+i*6;g.fillStyle=i?`hsl(${hue%360} 70% ${55-Math.min(i,20)}%)`:'#b6ffd6';g.shadowColor='#42e695';g.shadowBlur=i?4:14;g.beginPath();g.roundRect(p.x*C+2,p.y*C+2,C-4,C-4,6);g.fill()});g.shadowBlur=0;
+if(S.st=='ready')txt('PRESS START',250,34,'#42e695');if(S.st=='paused')txt('PAUSED',250,38);if(S.st=='over')txt('GAME OVER',250,38,'#ff5d83')}
+// ---------- BREAKOUT ----------
+const B={};
+function bReset(lvl=1,keep=false){if(!keep){B.sc=0;B.lives=3;B.lv=1}else B.lv=lvl;B.pw=Math.max(50,90-B.lv*6);B.px=240-B.pw/2;B.ball={x:240,y:430,vx:0,vy:0,on:true};B.br=[];const cols=['#ff5d83','#ff9f43','#ffd24a','#42e695','#3bb8ff','#c084fc'];
+for(let r=0;r<Math.min(6,3+B.lv);r++)for(let c=0;c<10;c++)B.br.push({x:c*48+4,y:50+r*24,w:42,h:18,c:cols[r%6],a:true});B.st='ready';B.k={};ui(B.sc,B.lv,'Ready')}
+function bLaunch(){if(B.st=='ready'||B.ball.on){B.st='play';B.ball.on=false;const sp=5+B.lv*.5;B.ball.vx=(Math.random()<.5?-1:1)*sp*.5;B.ball.vy=-sp;ui(B.sc,B.lv,'Playing')}}
+function bUpdate(k){if(B.st!='play'&&B.st!='ready')return;const b=B.ball;if(B.k.ArrowLeft||B.k.a)B.px-=9*k;if(B.k.ArrowRight||B.k.d)B.px+=9*k;B.px=Math.max(0,Math.min(W-B.pw,B.px));
+if(b.on){b.x=B.px+B.pw/2;b.y=430;return}b.x+=b.vx*k;b.y+=b.vy*k;
+if(b.x<6||b.x>W-6){b.vx*=-1;b.x=Math.max(6,Math.min(W-6,b.x));beep(300,.04)}if(b.y<6){b.vy=Math.abs(b.vy);beep(300,.04)}
+if(b.vy>0&&b.y>440&&b.y<454&&b.x>B.px-4&&b.x<B.px+B.pw+4){const h=(b.x-(B.px+B.pw/2))/(B.pw/2),sp=Math.hypot(b.vx,b.vy);b.vx=h*sp*.8;b.vy=-Math.sqrt(Math.max(sp*sp-b.vx*b.vx,4));beep(420,.05);boom(b.x,b.y,'#3bb8ff',6)}
+for(const r of B.br){if(r.a&&b.x>r.x-6&&b.x<r.x+r.w+6&&b.y>r.y-6&&b.y<r.y+r.h+6){r.a=false;const ox=Math.min(b.x-r.x,r.x+r.w-b.x),oy=Math.min(b.y-r.y,r.y+r.h-b.y);if(ox<oy)b.vx*=-1;else b.vy*=-1;B.sc+=10;beep(600+Math.random()*200,.05);boom(r.x+21,r.y+9,r.c,14);ui(B.sc,B.lv,'Playing');break}}
+if(!B.br.some(r=>r.a)){beep(900,.3,'triangle');bReset(B.lv+1,true);return}
+if(b.y>W+10){B.lives--;beep(120,.3,'sawtooth');if(B.lives<=0){B.st='over';if(B.sc>best.brick){best.brick=B.sc;save()}ui(B.sc,B.lv,'Game over')}else{b.on=true;B.st='ready';ui(B.sc,B.lv,'Ready')}}}
+function bDraw(){B.br.forEach(r=>{if(!r.a)return;g.shadowColor=r.c;g.shadowBlur=8;g.fillStyle=r.c;g.beginPath();g.roundRect(r.x,r.y,r.w,r.h,4);g.fill()});
+g.shadowColor='#3bb8ff';g.shadowBlur=14;g.fillStyle='#3bb8ff';g.beginPath();g.roundRect(B.px,446,B.pw,10,5);g.fill();g.shadowColor='#fff';g.fillStyle='#fff';g.beginPath();g.arc(B.ball.x,B.ball.y,6,0,6.28);g.fill();g.shadowBlur=0;
+g.fillStyle='#9aabc4';g.font='14px system-ui';g.textAlign='left';g.fillText('❤'.repeat(Math.max(B.lives,0)),10,472);
+if(B.st=='ready')txt('TAP / SPACE TO LAUNCH',250,26,'#3bb8ff');if(B.st=='paused')txt('PAUSED',250,38);if(B.st=='over')txt('GAME OVER',250,38,'#ff5d83')}
+// ---------- core ----------
+const helps={snake:'Arrows/WASD or swipe · Space pause · Golden orbs = +50 · Speed rises each level',brick:'Mouse/touch or ←/→ to move · Space/tap to launch · Clear all bricks to level up'};
+function setMode(m){mode=m;P=[];$('ts').classList.toggle('on',m=='snake');$('tb').classList.toggle('on',m=='brick');$('l2').textContent='Level';$('help').textContent=helps[m];m=='snake'?sReset():bReset()}
+function act(){if(mode=='snake'){if(S.st=='ready'||S.st=='paused'){S.st='play';ui(S.sc,S.lv,'Playing')}else if(S.st=='over'){sReset();S.st='play'}}else{if(B.st=='over'){bReset();}if(B.ball.on||B.st=='ready')bLaunch();else if(B.st=='paused'){B.st='play';ui(B.sc,B.lv,'Playing')}}}
+function pause(){const o=mode=='snake'?S:B;if(o.st=='play'){o.st='paused';ui(o.sc,o.lv,'Paused')}else if(o.st=='paused'){o.st='play';ui(o.sc,o.lv,'Playing')}}
+let last=0;function frame(t){const dt=Math.min(t-last,50);last=t;const k=dt/16.7;bg(t);
+if(mode=='snake'){if(S.st=='play'){acc+=dt;const iv=Math.max(55,120-S.lv*8);while(acc>=iv&&S.st=='play'){acc-=iv;sStep()}}sDraw(t)}else{bUpdate(k);bDraw()}
+drawP(k);requestAnimationFrame(frame)}
+const dirs={ArrowUp:[0,-1],w:[0,-1],ArrowDown:[0,1],s:[0,1],ArrowLeft:[-1,0],a:[-1,0],ArrowRight:[1,0],d:[1,0]};
+function turn(x,y){if(S.st=='ready'){act()}if(x!==-S.d.x||y!==-S.d.y)S.n={x,y}}
+addEventListener('keydown',e=>{if(e.code=='Space'){e.preventDefault();(mode=='snake'?S.st:B.st)=='play'?pause():act();return}const d=dirs[e.key];if(d){e.preventDefault();mode=='snake'?turn(d[0],d[1]):B.k[e.key]=1}});
+addEventListener('keyup',e=>{if(B.k)B.k[e.key]=0});
+let tx,ty;cv.addEventListener('touchstart',e=>{tx=e.touches[0].clientX;ty=e.touches[0].clientY},{passive:true});
+cv.addEventListener('touchend',e=>{const t=e.changedTouches[0],dx=t.clientX-tx,dy=t.clientY-ty;if(Math.hypot(dx,dy)<20){act();return}if(mode=='snake')Math.abs(dx)>Math.abs(dy)?turn(dx>0?1:-1,0):turn(0,dy>0?1:-1)},{passive:true});
+function mv(cx){const r=cv.getBoundingClientRect();B.px=Math.max(0,Math.min(W-B.pw,(cx-r.left)/r.width*W-B.pw/2))}
+cv.addEventListener('mousemove',e=>{if(mode=='brick')mv(e.clientX)});cv.addEventListener('touchmove',e=>{if(mode=='brick')mv(e.touches[0].clientX)},{passive:true});cv.addEventListener('click',act);
+$('go').onclick=act;$('pa').onclick=pause;$('rs').onclick=()=>mode=='snake'?sReset():bReset();$('ts').onclick=()=>setMode('snake');$('tb').onclick=()=>setMode('brick');$('tm').onclick=e=>{snd=!snd;e.target.textContent='🔊 Sound: '+(snd?'on':'off')};
+setMode('snake');requestAnimationFrame(frame)})();
+</script></body></html>
